@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova Stream</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="bg-glow"></div>
+
+    <header>
+        <a href="index.html" class="logo">Nova Stream</a>
+        <nav>
+            <a href="index.html">Accueil</a>
+            <a href="films.html">Films</a>
+            <a href="series.html">Séries</a>
+            <a href="admin.html">+ Ajouter</a>
+        </nav>
+    </header>
+
+    <main class="media-detail-main">
+        <div id="mediaLoader" class="media-loader">Chargement...</div>
+        <div id="mediaNotFound" class="media-not-found hidden">
+            <h2>Contenu introuvable</h2>
+            <a href="index.html" class="btn-play">Retour à l'accueil</a>
+        </div>
+        <section id="mediaDetail" class="media-detail hidden">
+            <div class="media-detail-hero">
+                <div class="media-detail-poster">
+                    <img id="mediaPoster" src="" alt="">
+                    <div id="mediaPosterPlaceholder" class="media-poster-placeholder hidden">?</div>
+                </div>
+                <div class="media-detail-info">
+                    <span id="mediaBadge" class="media-badge">Film</span>
+                    <h1 id="mediaTitle"></h1>
+                    <div id="mediaMeta" class="media-meta"></div>
+                    <p id="mediaDescription" class="media-description"></p>
+                    <button id="playBtn" class="btn-play">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                        Regarder
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="modal-overlay" id="playerModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle"></h2>
+                <button class="close-btn" id="closeModal" aria-label="Fermer">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="video-wrapper">
+                <video id="videoPlayer" controls playsinline>
+                    <source id="videoSource" src="" type="video/mp4">
+                </video>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        (function() {
+            const params = new URLSearchParams(location.search);
+            const id = params.get('id');
+            const type = params.get('type') || 'film';
+            const cat = type === 'serie' ? 'serie' : 'film';
+
+            const loader = document.getElementById('mediaLoader');
+            const notFound = document.getElementById('mediaNotFound');
+            const detail = document.getElementById('mediaDetail');
+
+            function showMedia(item) {
+                if (!item) {
+                    loader.classList.add('hidden');
+                    notFound.classList.remove('hidden');
+                    return;
+                }
+                loader.classList.add('hidden');
+                detail.classList.remove('hidden');
+
+                document.getElementById('mediaBadge').textContent = type === 'serie' ? 'Série' : 'Film';
+                document.getElementById('mediaTitle').textContent = item.title;
+
+                const meta = [];
+                if (item.duration && item.duration !== '-') meta.push(item.duration + ' min');
+                if (item.year && item.year !== '-') meta.push(item.year);
+                if (item.genre && item.genre !== '-') meta.push(item.genre);
+                document.getElementById('mediaMeta').textContent = meta.join(' • ') || '-';
+
+                const descEl = document.getElementById('mediaDescription');
+                if (item.description) {
+                    descEl.textContent = item.description;
+                    descEl.classList.remove('hidden');
+                } else {
+                    descEl.textContent = 'Aucune description.';
+                    descEl.classList.add('media-description-empty');
+                }
+
+                const poster = document.getElementById('mediaPoster');
+                const placeholder = document.getElementById('mediaPosterPlaceholder');
+                if (item.image) {
+                    poster.src = item.image;
+                    poster.classList.remove('hidden');
+                    placeholder.classList.add('hidden');
+                } else {
+                    poster.classList.add('hidden');
+                    placeholder.classList.remove('hidden');
+                }
+
+                document.title = item.title + ' - Nova Stream';
+
+                document.getElementById('playBtn').onclick = () => {
+                    const modal = document.getElementById('playerModal');
+                    const videoSource = document.getElementById('videoSource');
+                    const modalTitle = document.getElementById('modalTitle');
+                    const vid = document.getElementById('videoPlayer');
+                    if (modal && videoSource && modalTitle && vid) {
+                        videoSource.src = item.videoUrl;
+                        modalTitle.textContent = item.title;
+                        modal.classList.add('active');
+                        document.body.style.overflow = 'hidden';
+                        vid.load();
+                        vid.play().catch(() => {});
+                    }
+                };
+            }
+
+            loadContentAsync().then(() => {
+                const item = getItemById(cat, id);
+                showMedia(item);
+            });
+        })();
+    </script>
+</body>
+</html>
